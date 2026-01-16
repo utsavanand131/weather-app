@@ -1,65 +1,110 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import { Search, AlertCircle, CloudSun } from "lucide-react";
+import { getWeatherData } from "../lib/api"; 
+import { WeatherResponse } from "../lib/types";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import CurrentWeather from "@/components/CurrentWeather";
+import Forecast from "@/components/Forecast";
+import { motion, AnimatePresence } from "framer-motion";
+
+export default function WeatherPage() {
+  const [city, setCity] = useState("");
+  const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!city.trim()) return;
+
+    setLoading(true);
+    setError(null); 
+    
+    try {
+      const data = await getWeatherData(city);
+      setWeather(data);
+    } catch (err: any) {
+      setWeather(null);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen bg-[#FDFCFB] flex flex-col items-center p-6 md:p-12">
+      <div className="w-full max-w-4xl space-y-10">
+        
+        {}
+        <header className="text-center space-y-4">
+          <div className="flex items-center justify-center gap-3 text-purple-600">
+            <CloudSun className="h-12 w-12" />
+            <h1 className="text-4xl font-bold tracking-tight text-slate-900">IndiWeather</h1>
+          </div>
+          <p className="text-slate-500 text-lg">Official IMD Weather Insights</p>
+        </header>
+
+        {}
+        <section className="max-w-md mx-auto w-full">
+          <form onSubmit={handleSearch} className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+              <Input
+                placeholder="Search (e.g., Indore, Mumbai)..."
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="pl-12 h-12 rounded-2xl border-slate-200 bg-white"
+              />
+            </div>
+            <Button 
+              type="submit" 
+              disabled={loading}
+              className="h-12 px-8 bg-purple-600 text-white rounded-2xl"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {loading ? "..." : "Search"}
+            </Button>
+          </form>
+        </section>
+
+        {}
+        <div className="min-h-[300px]"> 
+          <AnimatePresence mode="wait">
+            {error ? (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="max-w-md mx-auto p-5 bg-red-50 border border-red-100 rounded-3xl flex items-start gap-4 text-red-700 shadow-sm"
+              >
+                <AlertCircle className="h-6 w-6 flex-shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-bold">Location Error</p>
+                  <p className="text-sm">{error}</p>
+                </div>
+              </motion.div>
+            ) : weather ? (
+              <motion.div
+                key="results"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="grid gap-8 md:grid-cols-3"
+              >
+                <div className="md:col-span-2">
+                  <CurrentWeather data={weather.current} />
+                </div>
+                <div className="md:col-span-1">
+                  <Forecast data={weather.forecast} />
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
